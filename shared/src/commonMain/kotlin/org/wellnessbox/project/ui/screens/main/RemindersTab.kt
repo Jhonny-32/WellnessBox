@@ -65,14 +65,14 @@ fun RemindersTab(modifier: Modifier = Modifier) {
             // Header
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text(
-                    text = "Your Reminders",
+                    text = "Tus Recordatorios",
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold,
                     color = ColorBodyText
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Stay aligned with your daily intentions.",
+                    text = "Mantente fiel a tus propósitos diarios.",
                     fontSize = 14.sp,
                     color = ColorMuted
                 )
@@ -89,7 +89,7 @@ fun RemindersTab(modifier: Modifier = Modifier) {
             ) {
                 StatsCard(
                     icon = "🔔",
-                    topLabel = "Active Now",
+                    topLabel = "Activo ahora",
                     value = "${reminders.count { it.enabled }} Reminders",
                     bgColor = ColorSalmon,
                     valueColor = ColorBrown,
@@ -97,8 +97,8 @@ fun RemindersTab(modifier: Modifier = Modifier) {
                 )
                 StatsCard(
                     icon = "✓✓",
-                    topLabel = "Completed Today",
-                    value = "12 Tasks",
+                    topLabel = "Finalizado hoy",
+                    value = "12 Tareas",
                     bgColor = Color(0xFFF0F0F0),
                     valueColor = ColorBodyText,
                     modifier = Modifier.weight(1f)

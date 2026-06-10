@@ -1,11 +1,11 @@
 package org.wellnessbox.project.ui.screens.main
 
 enum class BottomNavTab(val label: String, val icon: String) {
-    HOME("Home", "⌂"),
-    ACTIVITIES("Activities", "✕"),
-    WELL_BEING("Well-\nbeing", "🧘"),
-    ALERTS("Alerts", "🔔"),
-    PROFILE("Profile", "👤")
+    HOME("Inicio", "⌂"),
+    ACTIVITIES("Actividades", "✕"),
+    WELL_BEING("Bienestar", "🧘"),
+    ALERTS("Alertas", "🔔"),
+    PROFILE("Perfil", "👤")
 }
 
 data class MainUiState(

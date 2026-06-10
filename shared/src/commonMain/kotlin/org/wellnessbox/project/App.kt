@@ -1,31 +1,46 @@
 package org.wellnessbox.project
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
+import org.wellnessbox.project.data.auth.AuthRepository
 import org.wellnessbox.project.ui.screens.login.LoginScreen
 import org.wellnessbox.project.ui.screens.main.MainScreen
+import org.wellnessbox.project.ui.screens.signin.AuthTab
 import org.wellnessbox.project.ui.screens.signin.SignInScreen
 
-import wellnessbox.shared.generated.resources.Res
-import wellnessbox.shared.generated.resources.compose_multiplatform
+private enum class AppScreen { LOGIN, SIGN_IN, MAIN }
 
 @Composable
 @Preview
 fun App() {
-    MainScreen {
+    val authRepo = remember { AuthRepository() }
+    var screen by remember {
+        mutableStateOf(if (authRepo.currentUser != null) AppScreen.MAIN else AppScreen.LOGIN)
+    }
+    var signInInitialTab by remember { mutableStateOf(AuthTab.SIGN_IN) }
 
+    when (screen) {
+        AppScreen.LOGIN -> LoginScreen(
+            onLoginClick = {
+                signInInitialTab = AuthTab.SIGN_IN
+                screen = AppScreen.SIGN_IN
+            },
+            onRegisterClick = {
+                signInInitialTab = AuthTab.SIGN_UP
+                screen = AppScreen.SIGN_IN
+            },
+            onGuestClick = { screen = AppScreen.MAIN }
+        )
+        AppScreen.SIGN_IN -> SignInScreen(
+            initialTab = signInInitialTab,
+            onAuthSuccess = { screen = AppScreen.MAIN }
+        )
+        AppScreen.MAIN -> MainScreen(
+            onLogoutClick = { screen = AppScreen.LOGIN }
+        )
     }
 }
