@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "29798679536",
+    "project_id": "wellnessbox-da9e9",
+    "storage_bucket": "wellnessbox-da9e9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:29798679536:android:e1bd9f36188dec947a9335",
+        "android_client_info": {
+          "package_name": "org.wellnessbox.project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBb2soW21CO-YZ2FKDA8CgyN3mNbYDzdRg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:29798679536:android:03f3ad2917f9d2c47a9335",
+        "android_client_info": {
+          "package_name": "org.wellnessbox.project.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBb2soW21CO-YZ2FKDA8CgyN3mNbYDzdRg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
