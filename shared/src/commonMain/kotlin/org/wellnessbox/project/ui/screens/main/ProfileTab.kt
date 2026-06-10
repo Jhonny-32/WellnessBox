@@ -26,9 +26,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,17 +33,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 private val ColorAvatarBg     = Color(0xFF8B6040)
 private val ColorEditBadge    = Color(0xFFF0F0F0)
 private val ColorLabelText    = Color(0xFF999999)
+
+private fun getInitials(name: String): String =
+    name.trim()
+        .split(" ")
+        .filter { it.isNotBlank() }
+        .take(2)
+        .joinToString("") { it.first().uppercaseChar().toString() }
+        .ifEmpty { "?" }
 
 @Composable
 fun ProfileTab(
     modifier: Modifier = Modifier,
     onLogoutClick: () -> Unit = {}
 ) {
-    var focusModeEnabled by remember { mutableStateOf(true) }
+    val viewModel: ProfileViewModel = viewModel()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val profile = uiState.profile
 
     Column(
         modifier = modifier
@@ -68,7 +77,12 @@ fun ProfileTab(
                     .background(ColorAvatarBg),
                 contentAlignment = Alignment.Center
             ) {
-                Text("AR", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = getInitials(profile.fullName),
+                    color = Color.White,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
             Box(
                 modifier = Modifier
@@ -85,14 +99,14 @@ fun ProfileTab(
         Spacer(Modifier.height(12.dp))
 
         Text(
-            text = "Adrian Rivers",
+            text = profile.fullName.ifEmpty { "Usuario" },
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = ColorBodyText
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "adrian.rivers@mindfulflow.com",
+            text = profile.email.ifEmpty { "" },
             fontSize = 13.sp,
             color = ColorMuted
         )
@@ -105,9 +119,15 @@ fun ProfileTab(
             modifier = Modifier.padding(horizontal = 20.dp),
             onArrowClick = {}
         ) {
-            ProfileDataRow(label = "OCCUPATION", value = "Senior Product Strategist")
+            ProfileDataRow(
+                label = "OCCUPATION",
+                value = profile.occupation.ifEmpty { "—" }
+            )
             Spacer(Modifier.height(10.dp))
-            ProfileDataRow(label = "WELLNESS GOAL", value = "Cognitive Focus & Stress Reduction")
+            ProfileDataRow(
+                label = "WELLNESS GOAL",
+                value = profile.wellnessGoal.ifEmpty { "—" }
+            )
         }
 
         Spacer(Modifier.height(12.dp))
@@ -128,8 +148,8 @@ fun ProfileTab(
                     Text("Silent notifications during work", fontSize = 12.sp, color = ColorMuted)
                 }
                 Switch(
-                    checked = focusModeEnabled,
-                    onCheckedChange = { focusModeEnabled = it },
+                    checked = profile.focusModeEnabled,
+                    onCheckedChange = { viewModel.updateFocusMode(it) },
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = ColorDarkGreen,
@@ -144,7 +164,7 @@ fun ProfileTab(
 
         // Cerrar sesión button
         Button(
-            onClick = onLogoutClick,
+            onClick = { viewModel.signOut(onLogoutClick) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
