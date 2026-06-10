@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -42,9 +43,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 // ── Colors ────────────────────────────────────────────────────────────────────
 private val ColorBackground = Color(0xFFF2F4F7)
@@ -60,21 +62,24 @@ private val ColorBodyText = Color(0xFF333333)
 private val ColorSubtitle = Color(0xFF888888)
 private val ColorMuted = Color(0xFFAAAAAA)
 private val ColorDivider = Color(0xFFDDDDDD)
+private val ColorError = Color(0xFFCC0000)
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 @Composable
-@Preview
 fun SignInScreen(
     modifier: Modifier = Modifier,
-    onLoginClick: () -> Unit = {},
-    onCreateAccountClick: () -> Unit = {},
+    initialTab: AuthTab = AuthTab.SIGN_IN,
+    onAuthSuccess: () -> Unit = {},
     onGoogleClick: () -> Unit = {},
     onFacebookClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {},
     onTermsClick: () -> Unit = {}
 ) {
-    var selectedTab by remember { mutableStateOf(AuthTab.SIGN_IN) }
+    val viewModel: SignInViewModel = viewModel()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    var selectedTab by remember { mutableStateOf(initialTab) }
 
     // SignIn local state
     var email by remember { mutableStateOf("") }
@@ -117,10 +122,11 @@ fun SignInScreen(
                         email = email,
                         password = password,
                         passwordVisible = passwordVisible,
+                        isLoading = uiState.isLoading,
                         onEmailChange = { email = it },
                         onPasswordChange = { password = it },
                         onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
-                        onLoginClick = onLoginClick,
+                        onLoginClick = { viewModel.signIn(email, password, onAuthSuccess) },
                         onForgotPasswordClick = onForgotPasswordClick,
                         onGoogleClick = onGoogleClick,
                         onFacebookClick = onFacebookClick
@@ -133,15 +139,38 @@ fun SignInScreen(
                         confirmPassword = confirmPassword,
                         passwordVisible = signUpPasswordVisible,
                         confirmPasswordVisible = confirmPasswordVisible,
+                        isLoading = uiState.isLoading,
                         onFullNameChange = { fullName = it },
                         onEmailChange = { signUpEmail = it },
                         onPasswordChange = { signUpPassword = it },
                         onConfirmPasswordChange = { confirmPassword = it },
                         onTogglePasswordVisibility = { signUpPasswordVisible = !signUpPasswordVisible },
                         onToggleConfirmPasswordVisibility = { confirmPasswordVisible = !confirmPasswordVisible },
-                        onCreateAccountClick = onCreateAccountClick,
+                        onCreateAccountClick = {
+                            viewModel.signUp(fullName, signUpEmail, signUpPassword, onAuthSuccess)
+                        },
                         onGoogleClick = onGoogleClick,
                         onFacebookClick = onFacebookClick
+                    )
+                }
+                uiState.error?.let { errorMsg ->
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = errorMsg,
+                        color = ColorError,
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (uiState.isLoading) {
+                    Spacer(Modifier.height(12.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .align(Alignment.CenterHorizontally),
+                        color = if (selectedTab == AuthTab.SIGN_IN) ColorTabSignInSelected else ColorTabSignUpSelected,
+                        strokeWidth = 2.dp
                     )
                 }
             }
@@ -248,6 +277,7 @@ private fun SignInFormContent(
     email: String,
     password: String,
     passwordVisible: Boolean,
+    isLoading: Boolean,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onTogglePasswordVisibility: () -> Unit,
@@ -285,6 +315,7 @@ private fun SignInFormContent(
         Spacer(Modifier.height(22.dp))
         Button(
             onClick = onLoginClick,
+            enabled = !isLoading,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
@@ -309,6 +340,7 @@ private fun SignUpFormContent(
     confirmPassword: String,
     passwordVisible: Boolean,
     confirmPasswordVisible: Boolean,
+    isLoading: Boolean,
     onFullNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
@@ -354,6 +386,7 @@ private fun SignUpFormContent(
         Spacer(Modifier.height(22.dp))
         Button(
             onClick = onCreateAccountClick,
+            enabled = !isLoading,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
