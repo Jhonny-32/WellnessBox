@@ -29,17 +29,32 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// ── Shared design tokens ──────────────────────────────────────────────────────
-internal val ColorBackground   = Color(0xFFF2F4F7)
-internal val ColorDarkGreen    = Color(0xFF1A4A3A)
-internal val ColorMintAccent   = Color(0xFF3DC87A)
-internal val ColorCard         = Color.White
-internal val ColorBodyText     = Color(0xFF333333)
-internal val ColorMuted        = Color(0xFF888888)
-internal val ColorDivider      = Color(0xFFDDDDDD)
-internal val ColorBrown        = Color(0xFF6B3B1F)
-internal val ColorSalmon       = Color(0xFFFDE8E0)
-internal val ColorInputBg      = Color(0xFFF0F3F7)
+// ── Design tokens (Stitch palette) ────────────────────────────────────────────
+internal val BgCanvas                     = Color(0xFFF7F9FB)
+internal val ColorPrimary                 = Color(0xFF006A62)
+internal val ColorMint                    = Color(0xFF2EC4B6)
+internal val ColorSecondary               = Color(0xFF436086)
+internal val ColorOnSurface               = Color(0xFF0E1D28)
+internal val ColorTextMuted               = Color(0xFF5C6B73)
+internal val ColorSurface                 = Color(0xFFFFFFFF)
+internal val ColorSurfaceContainer        = Color(0xFFE0F0FF)
+internal val ColorSurfaceContainerLow     = Color(0xFFEBF5FF)
+internal val ColorSurfaceContainerHighest = Color(0xFFD4E4F3)
+internal val ColorStreakOrange            = Color(0xFFFF9F1C)
+internal val ColorOnSurfaceVariant        = Color(0xFF3C4947)
+internal val ColorOutlineVariant          = Color(0xFFBBCAC6)
+
+// Legacy aliases kept for backward compat with other composables
+internal val ColorBackground  = BgCanvas
+internal val ColorCard        = ColorSurface
+internal val ColorBodyText    = ColorOnSurface
+internal val ColorMuted       = ColorTextMuted
+internal val ColorDivider     = ColorOutlineVariant
+internal val ColorDarkGreen   = ColorPrimary
+internal val ColorMintAccent  = ColorMint
+internal val ColorBrown       = Color(0xFF895100)
+internal val ColorSalmon      = Color(0xFFFFDCBC)
+internal val ColorInputBg     = Color(0xFFF0F3F7)
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
@@ -53,9 +68,9 @@ fun MainScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = ColorBackground,
+        containerColor = BgCanvas,
         bottomBar = {
-            WellnessNavigationBar(
+            PausaActivaNavBar(
                 selectedTab = selectedTab,
                 onTabSelected = { selectedTab = it }
             )
@@ -67,11 +82,10 @@ fun MainScreen(
                 .padding(innerPadding)
         ) {
             when (selectedTab) {
-                BottomNavTab.HOME        -> HomeTab()
-                BottomNavTab.ACTIVITIES  -> ActivitiesTab()
-                BottomNavTab.WELL_BEING  -> WellBeingTab()
-                BottomNavTab.ALERTS      -> RemindersTab()
-                BottomNavTab.PROFILE     -> ProfileTab(onLogoutClick = onLogoutClick)
+                BottomNavTab.HOME     -> HomeTab(onNavigateToTab = { selectedTab = it })
+                BottomNavTab.LIBRARY  -> BibliotecaTab()
+                BottomNavTab.STATS    -> EstadisticasTab()
+                BottomNavTab.SETTINGS -> ProfileTab(onLogoutClick = onLogoutClick)
             }
         }
     }
@@ -80,14 +94,14 @@ fun MainScreen(
 // ── Bottom navigation ─────────────────────────────────────────────────────────
 
 @Composable
-private fun WellnessNavigationBar(
+private fun PausaActivaNavBar(
     selectedTab: BottomNavTab,
     onTabSelected: (BottomNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
     NavigationBar(
         modifier = modifier,
-        containerColor = Color.White,
+        containerColor = ColorSurface,
         tonalElevation = 0.dp
     ) {
         BottomNavTab.values().forEach { tab ->
@@ -105,39 +119,40 @@ private fun WellnessNavigationBar(
                 },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Color.White,
-                    indicatorColor = ColorDarkGreen,
-                    unselectedIconColor = ColorMuted,
-                    selectedTextColor = ColorDarkGreen,
-                    unselectedTextColor = ColorMuted
+                    indicatorColor = ColorMint.copy(alpha = 0.15f),
+                    unselectedIconColor = ColorTextMuted,
+                    selectedTextColor = ColorPrimary,
+                    unselectedTextColor = ColorTextMuted
                 )
             )
         }
     }
 }
 
-// ── Shared TopAppBar ──────────────────────────────────────────────────────────
+// ── Home TopAppBar ────────────────────────────────────────────────────────────
 
 @Composable
 internal fun WellnessTopBar(
     modifier: Modifier = Modifier,
     showBackArrow: Boolean = false,
+    title: String = "Pausa Activa",
     onNavClick: () -> Unit = {}
 ) {
     TopAppBar(
         modifier = modifier,
         title = {
             Text(
-                text = "WellnessBox",
-                color = ColorDarkGreen,
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
+                text = title,
+                color = ColorPrimary,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp
             )
         },
         navigationIcon = {
             Text(
                 text = if (showBackArrow) "←" else "≡",
                 fontSize = 22.sp,
-                color = ColorBodyText,
+                color = ColorPrimary,
                 modifier = Modifier
                     .padding(start = 16.dp)
                     .clickable { onNavClick() }
@@ -147,17 +162,16 @@ internal fun WellnessTopBar(
             Box(
                 modifier = Modifier
                     .padding(end = 12.dp)
-                    .size(34.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF8B6040))
-                    .clickable {},
+                    .background(ColorSurfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
-                Text("A", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text("A", color = ColorPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = ColorBackground
+            containerColor = BgCanvas
         )
     )
 }
