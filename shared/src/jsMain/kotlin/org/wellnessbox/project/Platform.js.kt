@@ -12,3 +12,15 @@ class JsPlatform: Platform {
 }
 
 actual fun getPlatform(): Platform = JsPlatform()
+
+actual fun getCurrentDateISO(): String =
+    js("new Date().toISOString().split('T')[0]").unsafeCast<String>()
+
+actual fun currentTimeMillis(): Long =
+    js("Date.now()").unsafeCast<Double>().toLong()
+
+actual fun getCurrentMinutesOfDay(): Int =
+    js("(new Date().getHours()*60 + new Date().getMinutes())").unsafeCast<Int>()
+
+actual fun getCurrentDayOfWeekMonday0(): Int =
+    js("((new Date().getDay()+6)%7)").unsafeCast<Int>()

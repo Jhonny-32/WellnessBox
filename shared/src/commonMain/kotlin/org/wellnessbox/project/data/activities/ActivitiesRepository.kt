@@ -5,57 +5,55 @@ import dev.gitlive.firebase.firestore.firestore
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Activity(
+data class Ejercicio(
     val id: String = "",
     val title: String = "",
     val description: String = "",
-    val category: String = "",
-    val durationMin: Int = 0,
     val difficulty: String = "",
-    val icon: String = "",
-    val isRecommended: Boolean = false,
-    val order: Int = 0
+    val duration: String = "",
+    val image: String = "",
+    val instructions: List<String> = emptyList(),
+    val bodyPart: String = ""
 )
 
 class ActivitiesRepository {
 
     private val firestore = Firebase.firestore
 
-    suspend fun getAll(): List<Activity> {
-        return firestore.collection("activities")
-            .orderBy("order")
+    suspend fun getBodyParts(): List<String> {
+        return firestore.collection("pausas_activas")
             .get()
             .documents
-            .map { doc ->
-                doc.data<Activity>().copy(id = doc.id)
-            }
-    }
-
-    suspend fun getByCategory(category: String): List<Activity> {
-        return firestore.collection("activities")
-            .where { "category" equalTo category }
-            .get()
-            .documents
-            .map { doc -> doc.data<Activity>().copy(id = doc.id) }
-            .sortedBy { it.order }
-    }
-
-    suspend fun getCategories(): List<String> {
-        return firestore.collection("activities")
-            .get()
-            .documents
-            .map { doc -> doc.data<Activity>().category }
-            .filter { it.isNotBlank() }
-            .distinct()
+            .map { it.id }
             .sorted()
     }
 
-    suspend fun getRecommended(): Activity? {
-        return firestore.collection("activities")
-            .where { "isRecommended" equalTo true }
+    suspend fun getEjerciciosByBodyPart(bodyPart: String): List<Ejercicio> {
+        return firestore.collection("pausas_activas")
+            .document(bodyPart)
+            .collection("ejercicios")
             .get()
             .documents
-            .firstOrNull()
-            ?.let { doc -> doc.data<Activity>().copy(id = doc.id) }
+            .map { doc ->
+                doc.data<Ejercicio>().copy(id = doc.id, bodyPart = bodyPart)
+            }
+    }
+
+    /**
+     * Devuelve el catálogo completo de ejercicios. Es contenido estático, así que se
+     * cachea en memoria a nivel de proceso: la primera carga hace las lecturas a
+     * Firestore y las siguientes (al volver a la pestaña) se sirven al instante.
+     */
+    suspend fun getAllEjercicios(forceRefresh: Boolean = false): Map<String, List<Ejercicio>> {
+        cache?.let { if (!forceRefresh) return it }
+        val bodyParts = getBodyParts()
+        val all = bodyParts.associateWith { getEjerciciosByBodyPart(it) }
+        cache = all
+        return all
+    }
+
+    companion object {
+        // Caché compartida del catálogo entre instancias del repositorio.
+        private var cache: Map<String, List<Ejercicio>>? = null
     }
 }

@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.sqldelight)
     id("com.google.gms.google-services") version "4.4.2" apply false
 }
 
@@ -52,6 +53,14 @@ kotlin {
             implementation("com.google.firebase:firebase-firestore-ktx")
             implementation(libs.compose.uiToolingPreview)
             implementation("io.coil-kt.coil3:coil-network-okhttp:3.2.0")
+            implementation(libs.sqldelight.android)
+            // Google Sign-In vía Credential Manager
+            implementation("androidx.credentials:credentials:1.3.0")
+            implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+            implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+            // Recordatorios de pausas
+            implementation("androidx.work:work-runtime-ktx:2.9.1")
+            implementation("androidx.core:core-ktx:1.13.1")
         }
         commonMain.dependencies {
             implementation("dev.gitlive:firebase-auth:2.4.0")
@@ -66,12 +75,28 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.sqldelight.runtime)
+            implementation(libs.sqldelight.coroutines)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        iosMain.dependencies {
+            implementation(libs.sqldelight.native)
+        }
+        jvmMain.dependencies {
+            implementation(libs.sqldelight.sqlite)
+        }
         jsMain.dependencies {
             implementation(libs.wrappers.browser)
+        }
+    }
+}
+
+sqldelight {
+    databases {
+        create("WellnessDatabase") {
+            packageName.set("org.wellnessbox.project.data.local")
         }
     }
 }
