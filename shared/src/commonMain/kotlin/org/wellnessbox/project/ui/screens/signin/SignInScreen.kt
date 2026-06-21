@@ -1,11 +1,11 @@
 package org.wellnessbox.project.ui.screens.signin
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,14 +20,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,530 +40,356 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-// ── Colors ────────────────────────────────────────────────────────────────────
-private val ColorBackground = Color(0xFFF2F4F7)
-private val ColorAppTitle = Color(0xFF163530)
-private val ColorAccentUnderline = Color(0xFF3DC87A)
-private val ColorTabSignInSelected = Color(0xFF4255D8)
-private val ColorTabSignUpSelected = Color(0xFF6B3B1F)
-private val ColorTabContainer = Color(0xFFE8E9EE)
-private val ColorTabUnselectedText = Color(0xFF777777)
-private val ColorCard = Color.White
-private val ColorInputBackground = Color(0xFFF0F3F7)
-private val ColorBodyText = Color(0xFF333333)
-private val ColorSubtitle = Color(0xFF888888)
-private val ColorMuted = Color(0xFFAAAAAA)
-private val ColorDivider = Color(0xFFDDDDDD)
-private val ColorError = Color(0xFFCC0000)
-
-// ── Screen ────────────────────────────────────────────────────────────────────
+private val RBgCanvas     = Color(0xFFF7F9FB)
+private val RPrimary      = Color(0xFF006A62)
+private val RMint         = Color(0xFF2EC4B6)
+private val ROnSurface    = Color(0xFF0E1D28)
+private val ROnSurVariant = Color(0xFF3C4947)
+private val RTextMuted    = Color(0xFF5C6B73)
+private val RSurface      = Color(0xFFFFFFFF)
+private val ROutlineVar   = Color(0xFFBBCAC6)
+private val ROutline      = Color(0xFF6C7A77)
+private val RInputBg      = Color(0xFFF6FAFF)
+private val RError        = Color(0xFFBA1A1A)
 
 @Composable
+@Preview
 fun SignInScreen(
     modifier: Modifier = Modifier,
-    initialTab: AuthTab = AuthTab.SIGN_IN,
     onAuthSuccess: () -> Unit = {},
-    onGoogleClick: () -> Unit = {},
-    onFacebookClick: () -> Unit = {},
-    onForgotPasswordClick: () -> Unit = {},
-    onTermsClick: () -> Unit = {}
+    onBackToLoginClick: () -> Unit = {}
 ) {
     val viewModel: SignInViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var selectedTab by remember { mutableStateOf(initialTab) }
-
-    // SignIn local state
+    var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-
-    // SignUp local state
-    var fullName by remember { mutableStateOf("") }
-    var signUpEmail by remember { mutableStateOf("") }
-    var signUpPassword by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-    var signUpPasswordVisible by remember { mutableStateOf(false) }
-    var confirmPasswordVisible by remember { mutableStateOf(false) }
+    var termsAccepted by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(ColorBackground)
+            .background(RBgCanvas)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(60.dp))
-        AppHeader(selectedTab = selectedTab)
-        Spacer(Modifier.height(32.dp))
-        AuthTabSelector(
-            selectedTab = selectedTab,
-            onTabSelected = { selectedTab = it }
-        )
-        Spacer(Modifier.height(20.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = ColorCard),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        // Top bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                if (selectedTab == AuthTab.SIGN_IN) {
-                    SignInFormContent(
-                        email = email,
-                        password = password,
-                        passwordVisible = passwordVisible,
-                        isLoading = uiState.isLoading,
-                        onEmailChange = { email = it },
-                        onPasswordChange = { password = it },
-                        onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
-                        onLoginClick = { viewModel.signIn(email, password, onAuthSuccess) },
-                        onForgotPasswordClick = onForgotPasswordClick,
-                        onGoogleClick = onGoogleClick,
-                        onFacebookClick = onFacebookClick
-                    )
-                } else {
-                    SignUpFormContent(
-                        fullName = fullName,
-                        email = signUpEmail,
-                        password = signUpPassword,
-                        confirmPassword = confirmPassword,
-                        passwordVisible = signUpPasswordVisible,
-                        confirmPasswordVisible = confirmPasswordVisible,
-                        isLoading = uiState.isLoading,
-                        onFullNameChange = { fullName = it },
-                        onEmailChange = { signUpEmail = it },
-                        onPasswordChange = { signUpPassword = it },
-                        onConfirmPasswordChange = { confirmPassword = it },
-                        onTogglePasswordVisibility = { signUpPasswordVisible = !signUpPasswordVisible },
-                        onToggleConfirmPasswordVisibility = { confirmPasswordVisible = !confirmPasswordVisible },
-                        onCreateAccountClick = {
-                            viewModel.signUp(fullName, signUpEmail, signUpPassword, onAuthSuccess)
-                        },
-                        onGoogleClick = onGoogleClick,
-                        onFacebookClick = onFacebookClick
-                    )
-                }
-                uiState.error?.let { errorMsg ->
-                    Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE0F0FF))
+                    .clickable(onClick = onBackToLoginClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("←", fontSize = 20.sp, color = RPrimary, fontWeight = FontWeight.Bold)
+            }
+            Text(
+                text = "Pausa Activa",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = RPrimary
+            )
+            Spacer(Modifier.size(40.dp))
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+        ) {
+            // Header
+            Text(
+                text = "Crea tu cuenta",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = ROnSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Empieza hoy mismo a mejorar tu productividad y salud",
+                fontSize = 16.sp,
+                color = RTextMuted,
+                lineHeight = 22.sp
+            )
+
+            Spacer(Modifier.height(32.dp))
+
+            // Full name
+            RegFieldLabel("Nombre completo")
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = fullName,
+                onValueChange = { fullName = it },
+                placeholder = { Text("Ej. Juan Pérez", color = ROutlineVar) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = regFieldColors()
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // Email
+            RegFieldLabel("Email")
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it },
+                placeholder = { Text("tu@email.com", color = ROutlineVar) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = regFieldColors()
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // Password
+            RegFieldLabel("Contraseña")
+            Spacer(Modifier.height(4.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                placeholder = { Text("••••••••", color = ROutlineVar) },
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
                     Text(
-                        text = errorMsg,
-                        color = ColorError,
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                if (uiState.isLoading) {
-                    Spacer(Modifier.height(12.dp))
-                    CircularProgressIndicator(
+                        text = if (passwordVisible) "🙈" else "👁",
+                        fontSize = 18.sp,
                         modifier = Modifier
-                            .size(28.dp)
-                            .align(Alignment.CenterHorizontally),
-                        color = if (selectedTab == AuthTab.SIGN_IN) ColorTabSignInSelected else ColorTabSignUpSelected,
+                            .padding(end = 8.dp)
+                            .clickable { passwordVisible = !passwordVisible }
+                    )
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = regFieldColors()
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // Terms checkbox
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Checkbox(
+                    checked = termsAccepted,
+                    onCheckedChange = { termsAccepted = it },
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = RMint,
+                        uncheckedColor = ROutlineVar,
+                        checkmarkColor = Color.White
+                    ),
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = "Acepto los términos y condiciones y la política de privacidad.",
+                    fontSize = 12.sp,
+                    color = ROnSurVariant,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+
+            // Error
+            uiState.error?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = it,
+                    fontSize = 13.sp,
+                    color = RError,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // Create account button
+            Button(
+                onClick = { viewModel.signUp(fullName, email, password, onAuthSuccess) },
+                enabled = !uiState.isLoading && termsAccepted,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = RMint,
+                    contentColor = Color.White,
+                    disabledContainerColor = RMint.copy(alpha = 0.4f),
+                    disabledContentColor = Color.White
+                ),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = Color.White,
                         strokeWidth = 2.dp
                     )
+                } else {
+                    Text("Crear cuenta", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+
+            Spacer(Modifier.height(28.dp))
+
+            // Divider
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.dp)
+                        .background(ROutlineVar.copy(alpha = 0.5f))
+                )
+                Text(
+                    text = "O regístrate con",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ROutline,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    letterSpacing = 1.sp
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.dp)
+                        .background(ROutlineVar.copy(alpha = 0.5f))
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // Social logins (stacked)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                RegSocialButton(
+                    label = "Google",
+                    iconChar = "G",
+                    iconBg = Color(0xFFEA4335),
+                    darkBg = false,
+                    onClick = { /* TODO: Google Sign-Up */ }
+                )
+                RegSocialButton(
+                    label = "Apple",
+                    iconChar = "A",
+                    iconBg = ROnSurface,
+                    darkBg = true,
+                    onClick = { /* TODO: Apple Sign-Up */ }
+                )
+            }
+
+            Spacer(Modifier.height(32.dp))
+
+            // Footer link
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("¿Ya tienes una cuenta? ", fontSize = 16.sp, color = ROnSurVariant)
+                Text(
+                    text = "Inicia sesión",
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RPrimary,
+                    modifier = Modifier.clickable(onClick = onBackToLoginClick)
+                )
+            }
+
+            Spacer(Modifier.height(40.dp))
         }
-        Spacer(Modifier.height(24.dp))
-        TermsFooter(selectedTab = selectedTab, onTermsClick = onTermsClick)
-        Spacer(Modifier.height(40.dp))
     }
 }
 
-// ── Header ────────────────────────────────────────────────────────────────────
-@Composable
-private fun AppHeader(selectedTab: AuthTab, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = "WellnessBox",
-            color = ColorAppTitle,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(5.dp))
-        Box(
-            modifier = Modifier
-                .width(80.dp)
-                .height(3.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(ColorAccentUnderline)
-        )
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = if (selectedTab == AuthTab.SIGN_IN)
-                "Bienvenido de nuevo a tu espacio de equilibrio en WellnessBox."
-            else
-                "Comienza tu viaje hacia el bienestar integral.",
-            color = ColorSubtitle,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-            lineHeight = 21.sp
-        )
-    }
-}
+// ── Sub-composables ───────────────────────────────────────────────────────────
 
-// ── Tab selector ──────────────────────────────────────────────────────────────
 @Composable
-private fun AuthTabSelector(
-    selectedTab: AuthTab,
-    onTabSelected: (AuthTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(50.dp))
-            .background(ColorTabContainer)
-            .padding(4.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            AuthTabItem(
-                label = "Iniciar Sesión",
-                selected = selectedTab == AuthTab.SIGN_IN,
-                selectedColor = ColorTabSignInSelected,
-                onClick = { onTabSelected(AuthTab.SIGN_IN) },
-                modifier = Modifier.weight(1f)
-            )
-            AuthTabItem(
-                label = "Registrarse",
-                selected = selectedTab == AuthTab.SIGN_UP,
-                selectedColor = ColorTabSignUpSelected,
-                onClick = { onTabSelected(AuthTab.SIGN_UP) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
+private fun RegFieldLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = ROnSurVariant,
+        modifier = Modifier.padding(start = 2.dp)
+    )
 }
 
 @Composable
-private fun AuthTabItem(
+private fun regFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = RMint,
+    unfocusedBorderColor = ROutlineVar,
+    focusedContainerColor = RInputBg,
+    unfocusedContainerColor = RInputBg,
+    focusedTextColor = ROnSurface,
+    unfocusedTextColor = ROnSurface,
+    cursorColor = RMint
+)
+
+@Composable
+private fun RegSocialButton(
     label: String,
-    selected: Boolean,
-    selectedColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    iconChar: String,
+    iconBg: Color,
+    darkBg: Boolean,
+    onClick: () -> Unit
 ) {
+    val bgColor = if (darkBg) ROnSurface else RSurface
+    val textColor = if (darkBg) Color.White else ROnSurface
+
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(46.dp))
-            .background(if (selected) selectedColor else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(vertical = 13.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(bgColor)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = if (selected) Color.White else ColorTabUnselectedText,
-            fontSize = 15.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-        )
-    }
-}
-
-// ── Sign-In form ──────────────────────────────────────────────────────────────
-@Composable
-private fun SignInFormContent(
-    email: String,
-    password: String,
-    passwordVisible: Boolean,
-    isLoading: Boolean,
-    onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onTogglePasswordVisibility: () -> Unit,
-    onLoginClick: () -> Unit,
-    onForgotPasswordClick: () -> Unit,
-    onGoogleClick: () -> Unit,
-    onFacebookClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        FormField(
-            label = "Correo Electrónico",
-            value = email,
-            onValueChange = onEmailChange,
-            placeholder = "ejemplo@flow.com",
-            keyboardType = KeyboardType.Email
-        )
-        Spacer(Modifier.height(16.dp))
-        PasswordFormField(
-            label = "Contraseña",
-            value = password,
-            onValueChange = onPasswordChange,
-            visible = passwordVisible,
-            onToggleVisibility = onTogglePasswordVisibility
-        )
-        Spacer(Modifier.height(10.dp))
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            Text(
-                text = "¿Olvidaste tu contraseña?",
-                color = ColorTabSignInSelected,
-                fontSize = 13.sp,
-                modifier = Modifier.clickable(onClick = onForgotPasswordClick)
-            )
-        }
-        Spacer(Modifier.height(22.dp))
-        Button(
-            onClick = onLoginClick,
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ColorTabSignInSelected,
-                contentColor = Color.White
-            )
-        ) {
-            Text("Acceder", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.height(22.dp))
-        SocialSection(onGoogleClick = onGoogleClick, onFacebookClick = onFacebookClick)
-    }
-}
-
-// ── Sign-Up form ──────────────────────────────────────────────────────────────
-
-@Composable
-private fun SignUpFormContent(
-    fullName: String,
-    email: String,
-    password: String,
-    confirmPassword: String,
-    passwordVisible: Boolean,
-    confirmPasswordVisible: Boolean,
-    isLoading: Boolean,
-    onFullNameChange: (String) -> Unit,
-    onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onConfirmPasswordChange: (String) -> Unit,
-    onTogglePasswordVisibility: () -> Unit,
-    onToggleConfirmPasswordVisibility: () -> Unit,
-    onCreateAccountClick: () -> Unit,
-    onGoogleClick: () -> Unit,
-    onFacebookClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        FormField(
-            label = "Nombre Completo",
-            value = fullName,
-            onValueChange = onFullNameChange,
-            placeholder = "Tu nombre"
-        )
-        Spacer(Modifier.height(16.dp))
-        FormField(
-            label = "Correo Electrónico",
-            value = email,
-            onValueChange = onEmailChange,
-            placeholder = "ejemplo@flow.com",
-            keyboardType = KeyboardType.Email
-        )
-        Spacer(Modifier.height(16.dp))
-        PasswordFormField(
-            label = "Contraseña",
-            value = password,
-            onValueChange = onPasswordChange,
-            visible = passwordVisible,
-            onToggleVisibility = onTogglePasswordVisibility
-        )
-        Spacer(Modifier.height(16.dp))
-        PasswordFormField(
-            label = "Confirmar Contraseña",
-            value = confirmPassword,
-            onValueChange = onConfirmPasswordChange,
-            visible = confirmPasswordVisible,
-            onToggleVisibility = onToggleConfirmPasswordVisibility
-        )
-        Spacer(Modifier.height(22.dp))
-        Button(
-            onClick = onCreateAccountClick,
-            enabled = !isLoading,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ColorTabSignUpSelected,
-                contentColor = Color.White
-            )
-        ) {
-            Text("Crear Cuenta", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Spacer(Modifier.height(22.dp))
-        SocialSection(onGoogleClick = onGoogleClick, onFacebookClick = onFacebookClick)
-    }
-}
-
-// ── Reusable form fields ──────────────────────────────────────────────────────
-@Composable
-private fun FormField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    keyboardType: KeyboardType = KeyboardType.Text
-) {
-    Column(modifier = modifier) {
-        Text(label, color = ColorBodyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(6.dp))
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = { Text(placeholder, color = ColorMuted, fontSize = 14.sp) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth(),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = ColorInputBackground,
-                unfocusedContainerColor = ColorInputBackground,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent
-            )
-        )
-    }
-}
-
-@Composable
-private fun PasswordFormField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    visible: Boolean,
-    onToggleVisibility: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(label, color = ColorBodyText, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(6.dp))
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = { Text("Tu contraseña", color = ColorMuted, fontSize = 14.sp) },
-            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = {
-                Text(
-                    text = if (visible) "🙈" else "👁",
-                    fontSize = 18.sp,
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        .clickable { onToggleVisibility() }
-                )
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth(),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = ColorInputBackground,
-                unfocusedContainerColor = ColorInputBackground,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent
-            )
-        )
-    }
-}
-
-// ── Social login ──────────────────────────────────────────────────────────────
-@Composable
-private fun SocialSection(
-    onGoogleClick: () -> Unit,
-    onFacebookClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = ColorDivider)
-            Text(
-                text = "O continúa con",
-                color = ColorSubtitle,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 12.dp)
-            )
-            HorizontalDivider(modifier = Modifier.weight(1f), color = ColorDivider)
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SocialButton(
-                label = "Google",
-                iconColor = Color(0xFFEA4335),
-                iconLetter = "G",
-                onClick = onGoogleClick,
-                modifier = Modifier.weight(1f)
-            )
-            SocialButton(
-                label = "Facebook",
-                iconColor = Color(0xFF1877F2),
-                iconLetter = "f",
-                onClick = onFacebookClick,
-                modifier = Modifier.weight(1f)
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(iconBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = iconChar,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+            Text(
+                text = label,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = textColor
             )
         }
-    }
-}
-@Composable
-private fun SocialButton(
-    label: String,
-    iconColor: Color,
-    iconLetter: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color.White,
-            contentColor = ColorBodyText
-        ),
-        border = BorderStroke(1.dp, ColorDivider)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(iconColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(iconLetter, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(label, fontSize = 14.sp, color = ColorBodyText)
-    }
-}
-// ── Footer ────────────────────────────────────────────────────────────────────
-@Composable
-private fun TermsFooter(
-    selectedTab: AuthTab,
-    onTermsClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val linkColor = if (selectedTab == AuthTab.SIGN_IN) ColorTabSignInSelected else ColorTabSignUpSelected
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text("Al continuar, aceptas nuestros ", color = ColorSubtitle, fontSize = 13.sp)
-        Text(
-            text = "Términos de Servicio",
-            color = linkColor,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable(onClick = onTermsClick)
-        )
-        Text(".", color = ColorSubtitle, fontSize = 13.sp)
     }
 }
