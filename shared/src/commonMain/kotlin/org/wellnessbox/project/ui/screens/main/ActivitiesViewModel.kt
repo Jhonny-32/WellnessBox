@@ -6,15 +6,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.wellnessbox.project.data.activities.Activity
 import org.wellnessbox.project.data.activities.ActivitiesRepository
+import org.wellnessbox.project.data.activities.Ejercicio
+import org.wellnessbox.project.data.auth.AuthRepository
+import org.wellnessbox.project.data.profile.UserProfileRepository
+import org.wellnessbox.project.domain.BreakPlanner
+import org.wellnessbox.project.domain.BreakPrefs
+import org.wellnessbox.project.domain.matchesZona
 
 data class ActivitiesUiState(
-    val allActivities: List<Activity> = emptyList(),
-    val categories: List<String> = emptyList(),
-    val selectedCategory: String = "All Sessions",
-    val activities: List<Activity> = emptyList(),
-    val recommended: Activity? = null,
+    val ejerciciosByBodyPart: Map<String, List<Ejercicio>> = emptyMap(),
+    val bodyParts: List<String> = emptyList(),
+    val selectedBodyPart: String = "Todas",
+    val filteredEjercicios: Map<String, List<Ejercicio>> = emptyMap(),
+    val recomendados: List<Ejercicio> = emptyList(),
+    val selectedEjercicio: Ejercicio? = null,
+    val sessionEjercicio: Ejercicio? = null,
     val isLoading: Boolean = false,
     val error: String? = null
 )
@@ -22,6 +29,8 @@ data class ActivitiesUiState(
 class ActivitiesViewModel : ViewModel() {
 
     private val repo = ActivitiesRepository()
+    private val authRepo = AuthRepository()
+    private val profileRepo = UserProfileRepository()
 
     private val _uiState = MutableStateFlow(ActivitiesUiState())
     val uiState: StateFlow<ActivitiesUiState> = _uiState.asStateFlow()
@@ -34,18 +43,15 @@ class ActivitiesViewModel : ViewModel() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             runCatching {
-                val all = repo.getAll()
-                val categories = all
-                    .map { it.category }
-                    .filter { it.isNotBlank() }
-                    .distinct()
-                    .sorted()
-                val recommended = all.firstOrNull { it.isRecommended }
+                val all = repo.getAllEjercicios()
+                val prefs = loadPrefs()
+                val zonas = prefs?.zonas ?: emptyList()
                 _uiState.value = _uiState.value.copy(
-                    allActivities = all,
-                    categories = categories,
-                    activities = all,
-                    recommended = recommended,
+                    ejerciciosByBodyPart = all,
+                    // Las zonas elegidas por el usuario aparecen primero.
+                    bodyParts = orderBodyParts(all.keys.toList(), zonas),
+                    filteredEjercicios = all,
+                    recomendados = recomendar(all, prefs),
                     isLoading = false
                 )
             }.onFailure {
@@ -54,15 +60,57 @@ class ActivitiesViewModel : ViewModel() {
         }
     }
 
-    fun selectCategory(category: String) {
-        val filtered = if (category == "All Sessions") {
-            _uiState.value.allActivities
+    private suspend fun loadPrefs(): BreakPrefs? {
+        val uid = authRepo.currentUser?.uid ?: return null
+        val profile = runCatching { profileRepo.getProfile(uid) }.getOrNull() ?: return null
+        return BreakPrefs.from(profile)
+    }
+
+    private fun orderBodyParts(bodyParts: List<String>, zonas: List<String>): List<String> {
+        if (zonas.isEmpty()) return bodyParts
+        val (preferidos, resto) = bodyParts.partition { bp -> zonas.any { matchesZona(it, bp) } }
+        return preferidos + resto
+    }
+
+    private fun recomendar(all: Map<String, List<Ejercicio>>, prefs: BreakPrefs?): List<Ejercicio> {
+        val todos = all.values.flatten()
+        if (todos.isEmpty()) return emptyList()
+        val zonas = prefs?.zonas ?: emptyList()
+        val porZona = if (zonas.isEmpty()) {
+            todos
         } else {
-            _uiState.value.allActivities.filter { it.category == category }
+            todos.filter { ej -> zonas.any { matchesZona(it, ej.bodyPart) } }.ifEmpty { todos }
+        }
+        val dif = prefs?.let { BreakPlanner.intensidadToDifficulty(it.intensidad) }
+        return if (dif == null) porZona.take(4)
+        else porZona.sortedByDescending { it.difficulty.equals(dif, ignoreCase = true) }.take(4)
+    }
+
+    fun selectBodyPart(bodyPart: String) {
+        val filtered = if (bodyPart == "Todas") {
+            _uiState.value.ejerciciosByBodyPart
+        } else {
+            _uiState.value.ejerciciosByBodyPart.filterKeys { it == bodyPart }
         }
         _uiState.value = _uiState.value.copy(
-            selectedCategory = category,
-            activities = filtered
+            selectedBodyPart = bodyPart,
+            filteredEjercicios = filtered
         )
+    }
+
+    fun selectEjercicio(ejercicio: Ejercicio) {
+        _uiState.value = _uiState.value.copy(selectedEjercicio = ejercicio)
+    }
+
+    fun clearSelection() {
+        _uiState.value = _uiState.value.copy(selectedEjercicio = null)
+    }
+
+    fun startSession(ejercicio: Ejercicio) {
+        _uiState.value = _uiState.value.copy(sessionEjercicio = ejercicio)
+    }
+
+    fun endSession() {
+        _uiState.value = _uiState.value.copy(sessionEjercicio = null, selectedEjercicio = null)
     }
 }
