@@ -21,3 +21,6 @@ node_modules/
 # Design assets (local only)
 shared/photos/
 shared/UI_FROM_IMAGE.md
+
+# Firebase config (contiene API keys, local only)
+androidApp/google-services.json
