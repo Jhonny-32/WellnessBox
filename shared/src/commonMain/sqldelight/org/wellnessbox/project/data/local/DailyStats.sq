@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS DailyStats (
+    user_id            TEXT NOT NULL,
+    fecha              TEXT NOT NULL,
+    pausas_completadas INTEGER NOT NULL DEFAULT 0,
+    pausas_objetivo    INTEGER NOT NULL DEFAULT 6,
+    minutos_activos    INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, fecha)
+);
+
+upsert:
+INSERT OR REPLACE INTO DailyStats VALUES (?,?,?,?,?);
+
+getByDate:
+SELECT * FROM DailyStats WHERE user_id = ? AND fecha = ?;
+
+getLastNDays:
+SELECT * FROM DailyStats WHERE user_id = ? ORDER BY fecha DESC LIMIT ?;
+
+incrementPausas:
+UPDATE DailyStats
+SET pausas_completadas = pausas_completadas + 1,
+    minutos_activos    = minutos_activos + ?
+WHERE user_id = ? AND fecha = ?;
+
+initDayIfMissing:
+INSERT OR IGNORE INTO DailyStats (user_id, fecha, pausas_completadas, pausas_objetivo, minutos_activos)
+VALUES (?, ?, 0, ?, 0);
